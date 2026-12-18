@@ -1,0 +1,53 @@
+{
+  "_note1": "KEEP THIS FILE! Check it into a version control system (VCS) like git.",
+  "_note2": "ObjectBox manages crucial IDs for your object model. See docs for details.",
+  "_note3": "If you have VCS merge conflicts, you must resolve them according to ObjectBox docs.",
+  "entities": [
+    {
+      "id": "1:4572583115075786352",
+      "lastPropertyId": "4:7764527352882943674",
+      "name": "QuoteVector",
+      "properties": [
+        {
+          "id": "1:5288760954947967332",
+          "name": "id",
+          "type": 6,
+          "flags": 1
+        },
+        {
+          "id": "2:8684948273315417040",
+          "name": "quoteId",
+          "indexId": "1:6663867211142663962",
+          "type": 9,
+          "flags": 34848
+        },
+        {
+          "id": "3:347999602539545880",
+          "name": "embedding",
+          "indexId": "2:2552579719285487028",
+          "type": 28,
+          "flags": 8
+        },
+        {
+          "id": "4:7764527352882943674",
+          "name": "categoryId",
+          "indexId": "3:6448169041160960840",
+          "type": 6,
+          "flags": 8
+        }
+      ],
+      "relations": []
+    }
+  ],
+  "lastEntityId": "1:4572583115075786352",
+  "lastIndexId": "3:6448169041160960840",
+  "lastRelationId": "0:0",
+  "lastSequenceId": "0:0",
+  "modelVersion": 5,
+  "modelVersionParserMinimum": 5,
+  "retiredEntityUids": [],
+  "retiredIndexUids": [],
+  "retiredPropertyUids": [],
+  "retiredRelationUids": [],
+  "version": 1
+}

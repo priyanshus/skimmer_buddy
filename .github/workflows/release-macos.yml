@@ -1,0 +1,75 @@
+name: Release macOS
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build macos --release
+
+      # Secrets to add in the repo settings:
+      #   MACOS_CERT_P12_BASE64  Developer ID Application cert (.p12, base64)
+      #   MACOS_CERT_PASSWORD    password of that .p12
+      #   MACOS_SIGN_IDENTITY    e.g. "Developer ID Application: Name (TEAMID)"
+      #   APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD  (for notarytool)
+      - name: Import signing certificate
+        env:
+          CERT: ${{ secrets.MACOS_CERT_P12_BASE64 }}
+          PASS: ${{ secrets.MACOS_CERT_PASSWORD }}
+        run: |
+          echo "$CERT" | base64 --decode > cert.p12
+          security create-keychain -p ci build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p ci build.keychain
+          security import cert.p12 -k build.keychain -P "$PASS" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci build.keychain
+          rm cert.p12
+
+      - name: Sign
+        env:
+          IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: |
+          APP="build/macos/Build/Products/Release/SkimmerBuddy.app"
+          codesign --force --deep --options runtime --timestamp \
+            --entitlements macos/Runner/Release.entitlements \
+            --sign "$IDENTITY" "$APP"
+
+      - name: Notarize and staple
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          APP="build/macos/Build/Products/Release/SkimmerBuddy.app"
+          ditto -c -k --keepParent "$APP" notarize.zip
+          xcrun notarytool submit notarize.zip --wait \
+            --apple-id "$APPLE_ID" --team-id "$TEAM" --password "$APP_PASSWORD"
+          xcrun stapler staple "$APP"
+
+      - name: Package dmg
+        run: |
+          mkdir dmg && cp -R build/macos/Build/Products/Release/SkimmerBuddy.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Skimmer Buddy" -srcfolder dmg -ov -format UDZO \
+            "SkimmerBuddy-${GITHUB_REF_NAME}-macos.dmg"
+
+      - name: Upload to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--prerelease" # v1.0.0-beta-0 etc.
+          gh release create "$GITHUB_REF_NAME" --generate-notes $PRE || true # the Windows job may have created it
+          gh release upload "$GITHUB_REF_NAME" SkimmerBuddy-*-macos.dmg --clobber
