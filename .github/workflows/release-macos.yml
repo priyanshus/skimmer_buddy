@@ -73,3 +73,38 @@ jobs:
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--prerelease" # v1.0.0-beta-0 etc.
           gh release create "$GITHUB_REF_NAME" --generate-notes $PRE || true # the Windows job may have created it
           gh release upload "$GITHUB_REF_NAME" SkimmerBuddy-*-macos.dmg --clobber
+
+      # Publishes the cask to the Homebrew tap. Final tags only (not v1.0.0-rc1,
+      # not manual runs). One-time setup: create repo <owner>/homebrew-skimmer and
+      # add secret TAP_TOKEN (fine-grained PAT, Contents: read/write on that repo).
+      - name: Update Homebrew tap
+        if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
+        env:
+          TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          SHA=$(shasum -a 256 SkimmerBuddy-*-macos.dmg | cut -d' ' -f1)
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/${OWNER}/homebrew-skimmer.git" tap
+          mkdir -p tap/Casks
+          cat > tap/Casks/skimmer-buddy.rb <<CASK
+          cask "skimmer-buddy" do
+            version "${VERSION}"
+            sha256 "${SHA}"
+
+            url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v#{version}/SkimmerBuddy-v#{version}-macos.dmg"
+            name "Skimmer Buddy"
+            desc "Save selected text with a hotkey, find it by keyword or meaning"
+            homepage "https://github.com/${GITHUB_REPOSITORY}"
+
+            depends_on macos: ">= :sonoma"
+
+            app "SkimmerBuddy.app"
+          end
+          CASK
+          cd tap
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add Casks/skimmer-buddy.rb
+          git commit -m "skimmer-buddy ${VERSION}"
+          git push
