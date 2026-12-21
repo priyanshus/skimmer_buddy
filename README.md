@@ -25,6 +25,8 @@
 
 Runs on your machine, free, for macOS and Windows.
 
+If you like it, please [star the repo](https://github.com/priyanshus/skimmer_buddy) ⭐. It helps others find it.
+
 ## Features
 
 - **One-hotkey capture** of the current selection from any app, or paste from the tray menu.

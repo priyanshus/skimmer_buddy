@@ -13,6 +13,7 @@ OutputDir=..\..\build
 OutputBaseFilename=SkimmerBuddy-Setup
 Compression=lzma2
 SolidCompression=yes
+SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\skimmer_buddy.exe
 
 [Files]
