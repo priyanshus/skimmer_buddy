@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skimmer Buddy: save any text with a hotkey, find it by meaning</title>
+<meta name="description" content="A free, local quote notebook for macOS and Windows. Press a hotkey on selected text, it is filed by category, and you find it later by keyword or meaning.">
+<link rel="icon" href="skimmer_mark.svg">
+<style>
+:root{--bg:#F4F1EA;--ink:#1F2A33;--teal:#1B4D5C;--amber:#F4B223;--mute:#5b6770}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:860px;margin:0 auto;padding:0 20px}
+header{text-align:center;padding:64px 0 32px}
+header img{width:88px}
+h1{font-size:2.6rem;margin:.3em 0 .1em;color:var(--teal)}
+.tag{font-size:1.25rem;color:var(--mute);margin:0 0 28px}
+.btn{display:inline-block;background:var(--teal);color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin:4px}
+.btn.alt{background:transparent;color:var(--teal);border:2px solid var(--teal)}
+.demo{width:100%;border-radius:12px;box-shadow:0 8px 30px #0002;margin:40px 0}
+h2{color:var(--teal);margin-top:56px}
+.steps,.feat{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.card{background:#fff;border-radius:10px;padding:18px 20px;border-top:4px solid var(--amber)}
+.shots{display:grid;gap:20px;grid-template-columns:1fr 1fr;align-items:center}
+.shots figure{margin:0;text-align:center;color:var(--mute);font-size:.9rem}
+.shots img{width:100%;border-radius:12px;box-shadow:0 6px 24px #0002}
+@media(max-width:640px){.shots{grid-template-columns:1fr}}
+.card b{display:block;margin-bottom:4px}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:10px;overflow:hidden}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid #eee}
+th{background:var(--teal);color:#fff}
+kbd{background:#eee;border-radius:4px;padding:1px 6px;font:inherit;font-size:.9em}
+pre{background:var(--ink);color:#fff;padding:14px 18px;border-radius:8px;overflow-x:auto}
+footer{text-align:center;color:var(--mute);font-size:.9rem;padding:56px 0 40px}
+a{color:var(--teal)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <img src="skimmer_mark.svg" alt="Skimmer Buddy logo">
+  <h1>Skimmer Buddy</h1>
+  <p class="tag">Save any text with a hotkey. Find it later by keyword or by meaning.</p>
+  <a class="btn" href="https://github.com/priyanshus/skimmer_buddy/releases/latest">Download</a>
+  <a class="btn alt" href="https://github.com/priyanshus/skimmer_buddy">View on GitHub</a>
+  <p style="color:var(--mute);font-size:.95rem">Free · runs on your machine · macOS &amp; Windows</p>
+</header>
+
+<img class="demo" src="demo.gif" alt="Skimmer Buddy search results">
+
+<h2>How it works</h2>
+<div class="steps">
+  <div class="card"><b>1. Save</b>Select text in any app and press a hotkey. A model you choose files it under a category. (coming soon)</div>
+  <div class="card"><b>2. Find by keyword</b>Exact words, optionally within one category.</div>
+  <div class="card"><b>3. Find by meaning</b>Search for an idea without remembering the words.</div>
+</div>
+
+<h2>Features</h2>
+<div class="feat">
+  <div class="card"><b>One-hotkey capture</b>From any app, or paste from the tray menu.</div>
+  <div class="card"><b>10 starter categories</b>AI, Programming, Software Design, Best Practices, Product, Leadership, Business, Philosophy, Productivity, Writing. Add, rename or remove them any time.</div>
+  <div class="card"><b>Library</b>Browse, copy with source and date, delete, export to CSV.</div>
+  <div class="card"><b>Tray app</b>Update check and customisable global hotkeys.</div>
+</div>
+
+<h2>Screenshots</h2>
+<div class="shots">
+  <figure><img src="tray-panel.png" alt="Tray menu with paste, search, library, settings and hotkeys"><figcaption>Tray menu</figcaption></figure>
+  <figure><img src="settings.png" alt="Settings screen with editable category chips"><figcaption>Editable categories</figcaption></figure>
+</div>
+
+<h2>Default hotkeys</h2>
+<table>
+  <tr><th>Action</th><th>macOS</th><th>Windows</th></tr>
+  <tr><td>Capture selection</td><td><kbd>⌃ ⌥ S</kbd></td><td><kbd>Ctrl + Alt + S</kbd></td></tr>
+  <tr><td>Search</td><td><kbd>⌃ ⌥ F</kbd></td><td><kbd>Ctrl + Alt + F</kbd></td></tr>
+  <tr><td>Open library</td><td><kbd>⌃ ⌥ L</kbd></td><td><kbd>Ctrl + Alt + L</kbd></td></tr>
+</table>
+
+<h2>Install</h2>
+<p><b>macOS (Homebrew)</b></p>
+<pre>brew install --cask priyanshus/skimmer/skimmer-buddy</pre>
+<p>Or grab the <code>.dmg</code> (macOS) or installer (Windows) from <a href="https://github.com/priyanshus/skimmer_buddy/releases/latest">Releases</a>. On macOS, grant Accessibility permission when asked, since capture needs it to read your selection. The embedding model for meaning search downloads on first use, then runs in-process.</p>
+
+<footer>
+  Released under <a href="https://github.com/priyanshus/skimmer_buddy/blob/main/LICENSE">MITNC-1.0</a> (source-available).
+</footer>
+</main>
+</body>
+</html>

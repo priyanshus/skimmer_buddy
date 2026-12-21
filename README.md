@@ -55,14 +55,6 @@ Change them in Settings → Hotkeys.
 
 The embedding model for meaning search is downloaded on first use, then runs in-process.
 
-## How it works
-
-```
-hotkey → read selection → save (SQLite) → categorise (Decision LLM) → embed (EmbeddingGemma) → vector index (ObjectBox HNSW)
-```
-
-The quote is saved first, so a slow or failed model call never loses it. Quotes missing a vector are re-indexed on the next launch. See [docs/architecture.md](docs/architecture.md) and [docs/db_schema.md](docs/db_schema.md) for more.
-
 <details>
 <summary><h2>Development</h2></summary>
 
