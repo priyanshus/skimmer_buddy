@@ -55,6 +55,8 @@ void main() {
       db = await AppDatabase.open(path: inMemoryDatabasePath);
       store = RawInputStore(db);
       await store.save('keep me');
+      // Distinct timestamps, so "delete me" reliably sorts first (newest).
+      await Future<void>.delayed(const Duration(milliseconds: 5));
       await store.save('delete me');
     });
     await tester.pumpWidget(
@@ -86,8 +88,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
-    await settle(); // the delete
-    await settle(); // the reload after it
+    // Delete + reload run on real async DB calls: wait until the row is gone.
+    for (
+      var i = 0;
+      i < 20 && find.text('delete me').evaluate().isNotEmpty;
+      i++
+    ) {
+      await settle();
+    }
     expect(find.text('delete me'), findsNothing);
     expect(find.text('keep me'), findsOneWidget);
     expect(await tester.runAsync(store.count), 1);

@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_dialog.dart';
 import '../core/app_dropdown.dart';
+import '../core/brand_colors.dart';
 import '../data/category_store.dart';
 import '../data/raw_input_store.dart';
+import 'csv_export.dart';
 import 'results_view.dart';
 import 'search_box.dart';
 import 'search_service.dart';
@@ -55,6 +58,23 @@ class _LibraryViewState extends State<LibraryView> {
     );
   }
 
+  /// Exports what is currently listed (respects the category filter).
+  Future<void> _export(SearchResults results) async {
+    String message;
+    try {
+      final path = await exportQuotesCsv(results.quotes, widget.categories);
+      message = 'Saved to $path';
+    } on Object catch (e) {
+      message = 'Export failed: $e';
+    }
+    if (!mounted) return;
+    await showAppDialog(
+      context,
+      title: 'Export as CSV',
+      content: SelectableText(message),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final results = _results;
@@ -82,6 +102,24 @@ class _LibraryViewState extends State<LibraryView> {
                 setState(() => _category = c);
                 _load();
               },
+            ),
+            const Spacer(),
+            Text(
+              '${results.quotes.length} ${results.quotes.length == 1 ? 'result' : 'results'}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(width: 16),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: BrandColors.text,
+                side: BorderSide(
+                  color: BrandColors.text.withValues(alpha: 0.3),
+                ),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              onPressed: results.quotes.isEmpty ? null : () => _export(results),
+              child: const Text('Export CSV'),
             ),
           ],
         ),

@@ -18,7 +18,7 @@ enum TrayView {
 
 /// Owns the system tray icon and shows/hides the popup window under it.
 class TrayController {
-  // Fits every row incl. "Setup guide" and the optional update row; the window
+  // Fits every row incl. "Help" and the optional update row; the window
   // is transparent, so unused height is invisible.
   static const popupSize = Size(320, 455);
   static const searchSize = Size(660, 260);
@@ -26,7 +26,7 @@ class TrayController {
   static const settingsSize = Size(760, 440);
   static const captureSize = Size(560, 400);
   static const updateSize = Size(400, 340);
-  static const onboardingSize = Size(400, 400);
+  static const onboardingSize = Size(420, 640);
 
   final view = ValueNotifier(TrayView.menu);
 

@@ -9,12 +9,13 @@ void main() {
     final store = CategoryStore(db);
     await store.load();
     List<String> names() => [for (final c in store.categories.value) c.name];
-    expect(names(), contains('QA'));
+    expect(names(), hasLength(10));
+    expect(names(), contains('Programming'));
 
-    await store.add(' Leadership ');
-    expect(names().last, 'Leadership');
+    await store.add(' Health ');
+    expect(names().last, 'Health');
     await expectLater(
-      store.add('leadership'),
+      store.add('health'),
       throwsA(isA<CategoryExistsException>()),
     );
 

@@ -36,12 +36,6 @@ class _OnboardingViewState extends State<OnboardingView> {
     final ok = await widget.copy.isAllowed();
     if (!mounted || ok == _granted) return;
     setState(() => _granted = ok);
-    // Continue on its own once access is detected; no extra click needed.
-    if (ok) {
-      Timer(const Duration(milliseconds: 1500), () {
-        if (mounted) widget.onDone();
-      });
-    }
   }
 
   /// macOS can keep reporting "denied" to a process started before the grant.
@@ -97,8 +91,18 @@ class _OnboardingViewState extends State<OnboardingView> {
                 style: TextStyle(fontSize: 13, height: 1.4, color: muted),
               ),
               const SizedBox(height: 18),
-              if (_isMac) ..._macSteps(muted) else ..._windowsTips(muted),
-              const Spacer(),
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      ...(_isMac ? _macSteps(muted) : _windowsTips(muted)),
+                      const SizedBox(height: 10),
+                      ..._usageSteps(muted),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
@@ -126,9 +130,9 @@ class _OnboardingViewState extends State<OnboardingView> {
       color: _granted ? Colors.green.shade700 : BrandColors.accent1,
       title: 'Accessibility',
       body: _granted
-          ? 'Granted. You are all set, continuing…'
+          ? 'Granted. You are all set.'
           : 'Turn on Skimmer Buddy under System Settings → Privacy & '
-                'Security → Accessibility. This screen continues by itself.',
+                'Security → Accessibility. This turns green once granted.',
       muted: muted,
       action: _granted
           ? null
@@ -147,6 +151,52 @@ class _OnboardingViewState extends State<OnboardingView> {
             ),
     ),
   ];
+
+  List<Widget> _usageSteps(Color muted) {
+    final mod = _isMac ? 'Ctrl + Option' : 'Ctrl + Alt';
+    return [
+      _Step(
+        icon: Icons.category_outlined,
+        color: BrandColors.accent1,
+        title: '1. Add a category',
+        body:
+            '10 starter categories are included. Add your own, or rename and '
+            'delete them, from the tray menu → Settings → Categories.',
+        muted: muted,
+      ),
+      const SizedBox(height: 10),
+      _Step(
+        icon: Icons.edit_note,
+        color: BrandColors.accent1,
+        title: '2. Add a note',
+        body:
+            'Select text in any app, then press the save shortcut. '
+            'Skimmer files it under a category for you.',
+        muted: muted,
+        action: Wrap(
+          spacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [_Keys('$mod + S')],
+        ),
+      ),
+      const SizedBox(height: 10),
+      _Step(
+        icon: Icons.search,
+        color: BrandColors.accent1,
+        title: '3. Search',
+        body:
+            'Press the search shortcut. Pick a category, type an exact '
+            'keyword, or describe the idea to search by meaning. '
+            'Browse everything via tray menu → Open library.',
+        muted: muted,
+        action: Wrap(
+          spacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [_Keys('$mod + F')],
+        ),
+      ),
+    ];
+  }
 
   List<Widget> _windowsTips(Color muted) => [
     _Step(

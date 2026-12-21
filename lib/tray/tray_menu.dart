@@ -80,8 +80,25 @@ class TrayMenu extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        Text(footer!),
-                        const SizedBox(height: 2),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: BrandColors.text.withValues(alpha: 0.06),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            footer!,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
                         const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [

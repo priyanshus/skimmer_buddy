@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -11,7 +10,10 @@ import 'capture/capture_popup.dart';
 import 'capture/copy_sender.dart';
 import 'capture/selection_reader.dart';
 import 'data/app_database.dart';
+import 'core/hotkey_binding.dart';
+import 'core/hotkey_registry.dart';
 import 'data/category_store.dart';
+import 'data/hotkey_store.dart';
 import 'data/raw_input_store.dart';
 import 'llm/llm_config.dart';
 import 'onboarding/onboarding_gate.dart';
@@ -20,7 +22,6 @@ import 'search/embedder.dart';
 import 'search/library_view.dart';
 import 'search/results_view.dart';
 import 'search/search_box.dart';
-import 'search/search_hotkey.dart';
 import 'search/search_service.dart';
 import 'search/semantic_search.dart';
 import 'search/vector_store.dart';
@@ -48,7 +49,7 @@ Future<void> main() async {
   final search = SearchService(quotes: store, semantic: semantic);
   final count = ValueNotifier(await store.count());
   final copy = CopySender();
-  await CaptureHotkey(
+  final capture = CaptureHotkey(
     copy: copy,
     reader: SelectionReader(
       getClipboard: () async =>
@@ -57,8 +58,16 @@ Future<void> main() async {
       sendCopy: copy.sendCopy,
     ),
     onCaptured: tray.showCapture,
-  ).init();
-  await SearchHotkey(onPressed: tray.showSearch).init();
+  );
+  final hotkeys = HotkeyRegistry(
+    store: HotkeyStore(db),
+    handlers: {
+      HotkeyAction.capture: capture.onPressed,
+      HotkeyAction.search: tray.showSearch,
+      HotkeyAction.library: tray.showLibrary,
+    },
+  );
+  await hotkeys.init();
   final info = await PackageInfo.fromPlatform();
   final updates = UpdateChecker(
     currentVersion: info.version,
@@ -78,6 +87,7 @@ Future<void> main() async {
       updates: updates,
       version: info.version,
       copy: copy,
+      hotkeys: hotkeys,
     ),
   );
   if (await OnboardingGate.needed(copy)) tray.showOnboarding();
@@ -97,10 +107,12 @@ class MainApp extends StatelessWidget {
     required this.results,
     required this.copy,
     required this.updates,
+    required this.hotkeys,
   });
 
   final CopySender copy;
   final UpdateChecker updates;
+  final HotkeyRegistry hotkeys;
   final TrayController tray;
   final RawInputStore store;
   final String version;
@@ -161,6 +173,7 @@ class MainApp extends StatelessWidget {
             TrayView.settings => SettingsView(
               llmStore: llmConfigStore,
               categoryStore: categoryStore,
+              hotkeys: hotkeys,
               onClose: tray.hide,
             ),
             TrayView.capture => ValueListenableBuilder(
@@ -235,73 +248,71 @@ class MainApp extends StatelessWidget {
       valueListenable: updates.available,
       builder: (_, update, _) => ValueListenableBuilder(
         valueListenable: quoteCount,
-        builder: (_, count, _) => TrayMenu(
-          status: _motivation(count),
-          footer: 'Version $version',
-          groups: [
-            // Silent notice: just one extra row, no pop-up or sound.
-            if (update != null)
+        builder: (_, count, _) => ValueListenableBuilder(
+          valueListenable: hotkeys.bindings,
+          builder: (_, keys, _) => TrayMenu(
+            status: _motivation(count),
+            footer: 'v$version',
+            groups: [
+              // Silent notice: just one extra row, no pop-up or sound.
+              if (update != null)
+                [
+                  TrayMenuItem(
+                    label: 'Update available: v${update.version}',
+                    icon: Icons.system_update_alt,
+                    onTap: () {
+                      UpdateChecker.open(update.url);
+                      tray.hide();
+                    },
+                  ),
+                ],
               [
                 TrayMenuItem(
-                  label: 'Update available: v${update.version}',
-                  icon: Icons.system_update_alt,
-                  onTap: () {
-                    UpdateChecker.open(update.url);
-                    tray.hide();
+                  label: 'Paste from clipboard',
+                  icon: Icons.content_paste_go_outlined,
+                  shortcut: keys[HotkeyAction.capture]?.label(),
+                  onTap: () async {
+                    final text = (await Clipboard.getData(Clipboard.kTextPlain))
+                        ?.text;
+                    // Blank clipboard: nothing to confirm, so just close.
+                    if (text == null || text.trim().isEmpty) return tray.hide();
+                    tray.showCapture(text.trim());
                   },
                 ),
+                TrayMenuItem(
+                  label: 'Search',
+                  icon: Icons.search,
+                  shortcut: keys[HotkeyAction.search]?.label(),
+                  onTap: tray.showSearch,
+                ),
               ],
-            [
-              TrayMenuItem(
-                label: 'Capture selection',
-                icon: Icons.bookmark_add_outlined,
-                // Matches the combo registered in CaptureHotkey.
-                shortcut: Platform.isMacOS ? '⌃ ⌥ S' : 'Ctrl + Alt + S',
-                onTap: tray.hide,
-              ),
-              TrayMenuItem(
-                label: 'Paste from clipboard',
-                icon: Icons.content_paste_go_outlined,
-                onTap: () async {
-                  final text = (await Clipboard.getData(Clipboard.kTextPlain))
-                      ?.text;
-                  // Blank clipboard: nothing to confirm, so just close.
-                  if (text == null || text.trim().isEmpty) return tray.hide();
-                  tray.showCapture(text.trim());
-                },
-              ),
-              TrayMenuItem(
-                label: 'Search',
-                icon: Icons.search,
-                shortcut: Platform.isMacOS ? '⌃ ⌥ F' : 'Ctrl + Alt + F',
-                onTap: tray.showSearch,
-              ),
+              [
+                TrayMenuItem(
+                  label: 'Open library',
+                  icon: Icons.library_books_outlined,
+                  shortcut: keys[HotkeyAction.library]?.label(),
+                  onTap: tray.showLibrary,
+                ),
+                TrayMenuItem(
+                  label: 'Settings',
+                  icon: Icons.tune,
+                  onTap: tray.showSettings,
+                ),
+                TrayMenuItem(
+                  label: 'Help',
+                  icon: Icons.help_outline,
+                  onTap: tray.showOnboarding,
+                ),
+              ],
+              [
+                TrayMenuItem(
+                  label: 'Quit Skimmer Buddy',
+                  icon: Icons.power_settings_new,
+                  onTap: tray.quit,
+                ),
+              ],
             ],
-            [
-              TrayMenuItem(
-                label: 'Open library',
-                icon: Icons.library_books_outlined,
-                onTap: tray.showLibrary,
-              ),
-              TrayMenuItem(
-                label: 'Settings',
-                icon: Icons.tune,
-                onTap: tray.showSettings,
-              ),
-              TrayMenuItem(
-                label: 'Setup guide',
-                icon: Icons.verified_user_outlined,
-                onTap: tray.showOnboarding,
-              ),
-            ],
-            [
-              TrayMenuItem(
-                label: 'Quit Skimmer Buddy',
-                icon: Icons.power_settings_new,
-                onTap: tray.quit,
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

@@ -34,12 +34,22 @@ const migrations = <String>[
   // v4: starting categories (one statement per migration).
   '''
   INSERT INTO categories (name) VALUES
-    ('AI'), ('Software best practices'), ('AI best practices'),
-    ('QA'), ('Philosophy')
+    ('AI'), ('Programming'), ('Software Design'), ('Best Practices'),
+    ('Product'), ('Leadership'), ('Business'), ('Philosophy'),
+    ('Productivity'), ('Writing')
   ''',
   // v5: category of a captured quote. NULL = uncategorized.
   '''
   ALTER TABLE raw_input ADD COLUMN category_id INTEGER
     REFERENCES categories(id) ON DELETE SET NULL
+  ''',
+  // v6: user-chosen global hotkeys, one row per action. No row = default.
+  '''
+  CREATE TABLE hotkeys (
+    action    TEXT PRIMARY KEY,
+    key       INTEGER NOT NULL,
+    modifiers TEXT NOT NULL,
+    key_label TEXT NOT NULL
+  )
   ''',
 ];

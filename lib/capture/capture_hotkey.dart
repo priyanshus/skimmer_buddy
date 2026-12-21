@@ -1,12 +1,10 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
-import 'package:hotkey_manager/hotkey_manager.dart';
 
 import 'copy_sender.dart';
 import 'selection_reader.dart';
 
-/// Global hotkey (Ctrl+Option+S on Mac, Ctrl+Alt+S on Windows). On press it
-/// reads the selection and calls [onCaptured] only if something is selected.
+/// Capture hotkey handler (registered by HotkeyRegistry). On press it reads
+/// the selection and calls [onCaptured] only if something is selected.
 class CaptureHotkey {
   CaptureHotkey({
     required this.copy,
@@ -19,19 +17,7 @@ class CaptureHotkey {
   final void Function(String text) onCaptured;
   var _busy = false;
 
-  Future<void> init() async {
-    await hotKeyManager.unregisterAll(); // clears leftovers after hot restart
-    await hotKeyManager.register(
-      HotKey(
-        key: PhysicalKeyboardKey.keyS,
-        modifiers: [HotKeyModifier.control, HotKeyModifier.alt],
-        scope: HotKeyScope.system,
-      ),
-      keyDownHandler: (_) => _onPressed(),
-    );
-  }
-
-  Future<void> _onPressed() async {
+  Future<void> onPressed() async {
     debugPrint('[capture] hotkey pressed');
     if (_busy) return;
     _busy = true;

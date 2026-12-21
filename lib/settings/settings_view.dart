@@ -2,9 +2,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/brand_colors.dart';
+import '../core/hotkey_registry.dart';
 import '../data/category_store.dart';
 import '../llm/llm_config.dart';
 import 'categories_panel.dart';
+import 'hotkeys_panel.dart';
 import 'llm_settings_panel.dart';
 
 enum _Section {
@@ -19,6 +21,12 @@ enum _Section {
     Icons.label_outline,
     'The folders your quotes are filed under. Add, rename or remove them '
         'any time; you can also pick one by hand when saving.',
+  ),
+  hotkeys(
+    'Hotkeys',
+    Icons.keyboard_outlined,
+    'Global shortcuts that work in any app. Click Change, then press the '
+        'new keys (include Ctrl, Alt, Shift or Cmd). Esc cancels.',
   );
 
   const _Section(this.title, this.icon, this.blurb);
@@ -34,11 +42,13 @@ class SettingsView extends StatefulWidget {
     super.key,
     required this.llmStore,
     required this.categoryStore,
+    required this.hotkeys,
     required this.onClose,
   });
 
   final LlmConfigStore llmStore;
   final CategoryStore categoryStore;
+  final HotkeyRegistry hotkeys;
   final VoidCallback onClose;
 
   @override
@@ -47,7 +57,7 @@ class SettingsView extends StatefulWidget {
 
 class _SettingsViewState extends State<SettingsView> {
   // ponytail: Decision LLM hidden for now; add _Section.llm back to enable it.
-  static const _visible = [_Section.categories];
+  static const _visible = [_Section.categories, _Section.hotkeys];
 
   var _section = _visible.first;
 
@@ -95,6 +105,9 @@ class _SettingsViewState extends State<SettingsView> {
                               ),
                               _Section.categories => CategoriesPanel(
                                 store: widget.categoryStore,
+                              ),
+                              _Section.hotkeys => HotkeysPanel(
+                                registry: widget.hotkeys,
                               ),
                             },
                           ),

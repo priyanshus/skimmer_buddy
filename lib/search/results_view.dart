@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_dialog.dart';
 import '../core/brand_colors.dart';
 import '../core/key_badge.dart';
 import '../data/category_store.dart';
@@ -57,7 +58,11 @@ class ResultsView extends StatefulWidget {
 class _ResultsViewState extends State<ResultsView> {
   static const _highlight = Color(0xFFFBE0B8);
 
+  /// Meaning search is ranked, so only the best few show up front.
+  static const _pageSize = 5;
+
   var _selected = 0;
+  var _shown = _pageSize;
   late List<GlobalKey> _keys = _newKeys();
 
   List<GlobalKey> _newKeys() => [
@@ -69,6 +74,7 @@ class _ResultsViewState extends State<ResultsView> {
     super.didUpdateWidget(old);
     if (old.results != widget.results) {
       _selected = 0;
+      _shown = _pageSize;
       _keys = _newKeys();
     }
   }
@@ -80,8 +86,18 @@ class _ResultsViewState extends State<ResultsView> {
     return 'Uncategorized';
   }
 
+  bool get _paged {
+    final q = widget.results.query;
+    return q.mode == MatchMode.meaning && q.text.isNotEmpty;
+  }
+
+  List<RawInput> get _visible {
+    final all = widget.results.quotes;
+    return _paged ? all.take(_shown).toList() : all;
+  }
+
   void _move(int delta) {
-    final n = widget.results.quotes.length;
+    final n = _visible.length;
     if (n == 0) return;
     setState(() => _selected = (_selected + delta).clamp(0, n - 1));
     final ctx = _keys[_selected].currentContext;
@@ -89,24 +105,14 @@ class _ResultsViewState extends State<ResultsView> {
   }
 
   Future<void> _confirmDelete(RawInput q) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete this quote?'),
-        content: Text(q.text, maxLines: 4, overflow: TextOverflow.ellipsis),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final ok = await showAppDialog(
+      context,
+      title: 'Delete this quote?',
+      content: Text(q.text, maxLines: 4, overflow: TextOverflow.ellipsis),
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
     );
-    if (ok == true) await widget.onDelete!(q);
+    if (ok) await widget.onDelete!(q);
   }
 
   Future<void> _copy(RawInput q) async {
@@ -117,6 +123,8 @@ class _ResultsViewState extends State<ResultsView> {
   @override
   Widget build(BuildContext context) {
     final quotes = widget.results.quotes;
+    final visible = _visible;
+    final hidden = quotes.length - visible.length;
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): widget.onClose,
@@ -136,13 +144,15 @@ class _ResultsViewState extends State<ResultsView> {
             child: Column(
               children: [
                 widget.header ?? _header(),
-                _summary(),
+                if (widget.header == null) _summary(),
                 Expanded(
                   child: quotes.isEmpty
                       ? const Center(child: Text('No quotes found'))
                       : ListView.builder(
-                          itemCount: quotes.length,
-                          itemBuilder: (_, i) => _row(i, quotes[i]),
+                          itemCount: visible.length + (hidden > 0 ? 1 : 0),
+                          itemBuilder: (_, i) => i < visible.length
+                              ? _row(i, visible[i])
+                              : _showMore(hidden),
                         ),
                 ),
                 _footer(),
@@ -153,6 +163,16 @@ class _ResultsViewState extends State<ResultsView> {
       ),
     );
   }
+
+  Widget _showMore(int hidden) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Center(
+      child: TextButton(
+        onPressed: () => setState(() => _shown += _pageSize),
+        child: Text('Show more ($hidden)'),
+      ),
+    ),
+  );
 
   Widget _header() {
     final q = widget.results.query;
@@ -232,8 +252,13 @@ class _ResultsViewState extends State<ResultsView> {
       key: _keys[i],
       onTap: () => setState(() => _selected = i),
       child: Container(
-        color: selected ? BrandColors.accent1.withValues(alpha: 0.18) : null,
-        padding: const EdgeInsets.fromLTRB(24, 12, 24, 12),
+        decoration: BoxDecoration(
+          color: selected ? BrandColors.accent1.withValues(alpha: 0.18) : null,
+          border: Border(
+            top: BorderSide(color: BrandColors.text.withValues(alpha: 0.15)),
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(24, 12, 16, 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -241,8 +266,8 @@ class _ResultsViewState extends State<ResultsView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _quoteText(q.text),
-                  const SizedBox(height: 8),
+                  _quoteText(q.text, expanded: selected),
+                  const SizedBox(height: 10),
                   Row(
                     children: [
                       _pill(_categoryName(q.categoryId)),
@@ -280,11 +305,14 @@ class _ResultsViewState extends State<ResultsView> {
   }
 
   /// Quote text with the keyword highlighted (keyword mode only).
-  Widget _quoteText(String text) {
-    const style = TextStyle(fontSize: 16, height: 1.35);
+  Widget _quoteText(String text, {required bool expanded}) {
+    const style = TextStyle(fontSize: 15, height: 1.4);
+    // Long quotes are clamped until selected, so the list stays scannable.
+    final maxLines = expanded ? null : 2;
+    final overflow = expanded ? TextOverflow.clip : TextOverflow.ellipsis;
     final query = widget.results.query;
     if (query.mode != MatchMode.keyword || query.text.isEmpty) {
-      return Text(text, style: style);
+      return Text(text, style: style, maxLines: maxLines, overflow: overflow);
     }
     final pattern = RegExp(RegExp.escape(query.text), caseSensitive: false);
     final spans = <TextSpan>[];
@@ -302,7 +330,12 @@ class _ResultsViewState extends State<ResultsView> {
       from = m.end;
     }
     if (from < text.length) spans.add(TextSpan(text: text.substring(from)));
-    return Text.rich(TextSpan(children: spans), style: style);
+    return Text.rich(
+      TextSpan(children: spans),
+      style: style,
+      maxLines: maxLines,
+      overflow: overflow,
+    );
   }
 
   Widget _pill(String label, {bool filled = false}) => Container(
