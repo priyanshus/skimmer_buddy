@@ -20,10 +20,14 @@ jobs:
       - run: flutter pub get
       - run: flutter build windows --release
 
-      # ponytail: unsigned zip; add code signing (SmartScreen) when a cert exists.
-      - name: Package zip
+      # ponytail: unsigned installer; add code signing (SmartScreen) when a cert exists.
+      - name: Build installer exe
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath "SkimmerBuddy-$env:GITHUB_REF_NAME-windows.zip"
+        run: |
+          choco install innosetup -y --no-progress
+          $v = ($env:GITHUB_REF_NAME -replace '^v','' -replace '-.*','')
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" windows/installer/skimmer.iss
+          Move-Item build/SkimmerBuddy-Setup.exe "SkimmerBuddy-$env:GITHUB_REF_NAME-windows-setup.exe"
 
       - name: Upload to GitHub release
         shell: bash
@@ -32,4 +36,4 @@ jobs:
         run: |
           PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--prerelease" # v1.0.0-beta-0 etc.
           gh release create "$GITHUB_REF_NAME" --generate-notes $PRE || true # the macOS job may have created it
-          gh release upload "$GITHUB_REF_NAME" SkimmerBuddy-*-windows.zip --clobber
+          gh release upload "$GITHUB_REF_NAME" SkimmerBuddy-*-windows-setup.exe --clobber
