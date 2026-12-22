@@ -15,7 +15,7 @@ String _cell(String? v) {
 String quotesToCsv(List<RawInput> quotes, List<Category> categories) {
   final names = {for (final c in categories) c.id: c.name};
   final rows = [
-    ['Quote', 'Category', 'Source', 'App', 'Note', 'Captured'],
+    ['Text', 'Category', 'Source', 'App', 'Note', 'Captured'],
     for (final q in quotes)
       [
         q.text,

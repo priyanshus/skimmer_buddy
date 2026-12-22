@@ -13,13 +13,13 @@ enum _Section {
   llm(
     'Decision LLM',
     Icons.psychology_outlined,
-    'The model that reads each captured quote and picks its category. '
+    'The model that reads each captured text and picks its category. '
         'Point it at a local server (e.g. Ollama) or any compatible API.',
   ),
   categories(
     'Categories',
     Icons.label_outline,
-    'The folders your quotes are filed under. Add, rename or remove them '
+    'The folders your saved texts are filed under. Add, rename or remove them '
         'any time; you can also pick one by hand when saving.',
   ),
   hotkeys(

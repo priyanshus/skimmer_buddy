@@ -12,6 +12,7 @@ enum TrayView {
   library,
   settings,
   capture,
+  write,
   onboarding,
   update,
 }
@@ -20,7 +21,7 @@ enum TrayView {
 class TrayController {
   // Fits every row incl. "Help" and the optional update row; the window
   // is transparent, so unused height is invisible.
-  static const popupSize = Size(320, 455);
+  static const popupSize = Size(320, 487);
   static const searchSize = Size(660, 260);
   static const resultsSize = Size(660, 620);
   static const settingsSize = Size(760, 440);
@@ -121,6 +122,16 @@ class TrayController {
     _window
       ..hasShadow =
           true // lifts the popup off whatever is behind it
+      ..setSize(captureSize.toNative(), false)
+      ..center()
+      ..show()
+      ..focus();
+  }
+
+  void showWrite() {
+    view.value = TrayView.write;
+    _window
+      ..hasShadow = true
       ..setSize(captureSize.toNative(), false)
       ..center()
       ..show()

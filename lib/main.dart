@@ -63,6 +63,7 @@ Future<void> main() async {
     store: HotkeyStore(db),
     handlers: {
       HotkeyAction.capture: capture.onPressed,
+      HotkeyAction.write: tray.showWrite,
       HotkeyAction.search: tray.showSearch,
       HotkeyAction.library: tray.showLibrary,
     },
@@ -177,29 +178,10 @@ class MainApp extends StatelessWidget {
               onClose: tray.hide,
             ),
             TrayView.capture => ValueListenableBuilder(
-              valueListenable: categoryStore.categories,
-              builder: (_, list, _) => ValueListenableBuilder(
-                valueListenable: tray.captured,
-                builder: (_, text, _) => CapturePopup(
-                  text: text,
-                  categories: list,
-                  onCancel: tray.hide,
-                  onSave: (c) async {
-                    final saved = await store.save(
-                      text,
-                      source: 'hotkey',
-                      categoryId: c.id,
-                    );
-                    await onSaved();
-                    tray.hide();
-                    unawaited(_promptUpdate()); // after hide, or it would close
-                    if (saved != null) {
-                      unawaited(search.semantic.index(saved));
-                    }
-                  },
-                ),
-              ),
+              valueListenable: tray.captured,
+              builder: (_, text, _) => _capturePopup(text, 'hotkey'),
             ),
+            TrayView.write => _capturePopup('', 'typed', editable: true),
             TrayView.onboarding => OnboardingView(
               copy: copy,
               onDone: () {
@@ -231,6 +213,28 @@ class MainApp extends StatelessWidget {
       ),
     );
   }
+
+  Widget _capturePopup(String text, String source, {bool editable = false}) =>
+      ValueListenableBuilder(
+        valueListenable: categoryStore.categories,
+        builder: (_, list, _) => CapturePopup(
+          text: text,
+          editable: editable,
+          categories: list,
+          onCancel: tray.hide,
+          onSave: (c, text) async {
+            final saved = await store.save(
+              text,
+              source: source,
+              categoryId: c.id,
+            );
+            await onSaved();
+            tray.hide();
+            unawaited(_promptUpdate()); // after hide, or it would close
+            if (saved != null) unawaited(search.semantic.index(saved));
+          },
+        ),
+      );
 
   /// Checks after a save and, if a new version is out, shows the update popup.
   Future<void> _promptUpdate() async {
@@ -276,6 +280,12 @@ class MainApp extends StatelessWidget {
                     if (text == null || text.trim().isEmpty) return tray.hide();
                     tray.showCapture(text.trim());
                   },
+                ),
+                TrayMenuItem(
+                  label: 'Write',
+                  icon: Icons.edit_outlined,
+                  shortcut: keys[HotkeyAction.write]?.label(),
+                  onTap: tray.showWrite,
                 ),
                 TrayMenuItem(
                   label: 'Search',

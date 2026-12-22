@@ -107,7 +107,7 @@ class _ResultsViewState extends State<ResultsView> {
   Future<void> _confirmDelete(RawInput q) async {
     final ok = await showAppDialog(
       context,
-      title: 'Delete this quote?',
+      title: 'Delete this text?',
       content: Text(q.text, maxLines: 4, overflow: TextOverflow.ellipsis),
       confirmLabel: 'Delete',
       cancelLabel: 'Cancel',
@@ -147,7 +147,7 @@ class _ResultsViewState extends State<ResultsView> {
                 if (widget.header == null) _summary(),
                 Expanded(
                   child: quotes.isEmpty
-                      ? const Center(child: Text('No quotes found'))
+                      ? const Center(child: Text('No results found'))
                       : ListView.builder(
                           itemCount: visible.length + (hidden > 0 ? 1 : 0),
                           itemBuilder: (_, i) => i < visible.length

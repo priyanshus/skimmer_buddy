@@ -54,6 +54,7 @@ class HotkeyBinding {
 /// What a global hotkey does, plus its out-of-the-box shortcut.
 enum HotkeyAction {
   capture('Capture selection', 'S', PhysicalKeyboardKey.keyS),
+  write('Write', 'W', PhysicalKeyboardKey.keyW),
   search('Search', 'F', PhysicalKeyboardKey.keyF),
   library('Open library', 'L', PhysicalKeyboardKey.keyL);
 
