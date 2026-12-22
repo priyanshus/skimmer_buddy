@@ -1,5 +1,4 @@
-// Set NEXT_PUBLIC_FORM_URL to the Google Form link.
-const FORM_URL = process.env.NEXT_PUBLIC_FORM_URL || '#';
+const FORM_URL = 'https://forms.gle/7pvBnM2UKZwpnDwQ9';
 
 // Native popover API: no JS needed. Esc or a click outside closes it.
 function More({ id, title, children }) {
