@@ -24,12 +24,16 @@ class TrayMenu extends StatelessWidget {
     required this.status,
     required this.groups,
     this.footer,
+    this.updateChip,
     this.busy = false,
   });
 
   final String status;
   final List<List<TrayMenuItem>> groups;
   final String? footer;
+
+  /// Bottom call-to-action chip; null hides it.
+  final TrayMenuItem? updateChip;
   final bool busy;
 
   @override
@@ -67,6 +71,39 @@ class TrayMenu extends StatelessWidget {
                 ],
               ),
             ),
+            if (updateChip case final chip?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: Material(
+                  color: BrandColors.accent2,
+                  shape: const StadiumBorder(),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: chip.onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(chip.icon, size: 16, color: Colors.white),
+                          const SizedBox(width: 8),
+                          Text(
+                            chip.label,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (footer != null)
               SizedBox(
                 width: double.infinity,

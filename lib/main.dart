@@ -253,11 +253,9 @@ class MainApp extends StatelessWidget {
           builder: (_, keys, _) => TrayMenu(
             status: _motivation(count),
             footer: 'v$version',
-            groups: [
-              // Silent notice: just one extra row, no pop-up or sound.
-              if (update != null)
-                [
-                  TrayMenuItem(
+            updateChip: update == null
+                ? null
+                : TrayMenuItem(
                     label: 'Update available: v${update.version}',
                     icon: Icons.system_update_alt,
                     onTap: () {
@@ -265,7 +263,7 @@ class MainApp extends StatelessWidget {
                       tray.hide();
                     },
                   ),
-                ],
+            groups: [
               [
                 TrayMenuItem(
                   label: 'Paste from clipboard',
