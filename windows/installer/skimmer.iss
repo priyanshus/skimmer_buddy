@@ -1,4 +1,4 @@
-; Built by CI: iscc /DAppVersion=1.0.3 windows\installer\skimmer.iss
+; Built by CI: iscc /DAppVersion=1.0.4 windows\installer\skimmer.iss
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
