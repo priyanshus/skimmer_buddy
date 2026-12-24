@@ -1,4 +1,4 @@
-; Built by CI: iscc /DAppVersion=1.0.4 windows\installer\skimmer.iss
+; Built by CI: iscc /DAppVersion=1.0.5 windows\installer\skimmer.iss
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
@@ -24,4 +24,4 @@ Name: "{group}\Skimmer Buddy"; Filename: "{app}\skimmer_buddy.exe"
 Name: "{autodesktop}\Skimmer Buddy"; Filename: "{app}\skimmer_buddy.exe"
 
 [Run]
-Filename: "{app}\skimmer_buddy.exe"; Description: "Launch Skimmer Buddy"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\skimmer_buddy.exe"; Description: "Launch Skimmer Buddy"; Flags: nowait postinstall

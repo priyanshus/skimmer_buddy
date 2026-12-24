@@ -29,6 +29,7 @@ import 'settings/settings_view.dart';
 import 'tray/tray_controller.dart';
 import 'tray/tray_menu.dart';
 import 'update/update_checker.dart';
+import 'update/update_installer.dart';
 import 'update/update_view.dart';
 
 Future<void> main() async {
@@ -196,9 +197,20 @@ class MainApp extends StatelessWidget {
                   : UpdateView(
                       info: info,
                       currentVersion: version,
-                      onDownload: () {
-                        UpdateChecker.open(info.url);
-                        tray.hide();
+                      onInstall: (onProgress) async {
+                        final asset = info.assetUrl;
+                        try {
+                          if (asset == null) throw StateError('no asset');
+                          await UpdateInstaller().install(
+                            asset,
+                            onProgress: onProgress,
+                          );
+                          tray.quit(); // helper swaps the app and relaunches
+                        } catch (e) {
+                          debugPrint('[update] install failed: $e');
+                          UpdateChecker.open(info.url); // manual fallback
+                          tray.hide();
+                        }
                       },
                       onLater: tray.hide,
                       onSkip: () {
@@ -262,10 +274,7 @@ class MainApp extends StatelessWidget {
                 : TrayMenuItem(
                     label: 'Update available: v${update.version}',
                     icon: Icons.system_update_alt,
-                    onTap: () {
-                      UpdateChecker.open(update.url);
-                      tray.hide();
-                    },
+                    onTap: tray.showUpdate,
                   ),
             groups: [
               [
