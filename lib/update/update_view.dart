@@ -4,21 +4,31 @@ import '../core/brand_colors.dart';
 import 'update_checker.dart';
 
 /// Small "new version" popup: version, release notes, and three clear choices.
-class UpdateView extends StatelessWidget {
+class UpdateView extends StatefulWidget {
   const UpdateView({
     super.key,
     required this.info,
     required this.currentVersion,
-    required this.onDownload,
+    required this.onInstall,
     required this.onLater,
     required this.onSkip,
   });
 
   final UpdateInfo info;
   final String currentVersion;
-  final VoidCallback onDownload;
+  final Future<void> Function(void Function(double) onProgress) onInstall;
   final VoidCallback onLater;
   final VoidCallback onSkip;
+
+  @override
+  State<UpdateView> createState() => _UpdateViewState();
+}
+
+class _UpdateViewState extends State<UpdateView> {
+  var _busy = false;
+  double _progress = 0;
+
+  UpdateInfo get info => widget.info;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +59,7 @@ class UpdateView extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                'Version ${info.version} is out. You have $currentVersion.',
+                'Version ${info.version} is out. You have ${widget.currentVersion}.',
                 style: TextStyle(fontSize: 13, color: muted),
               ),
               const SizedBox(height: 12),
@@ -73,22 +83,51 @@ class UpdateView extends StatelessWidget {
                   ),
                 ),
               ),
+              if (_busy) ...[
+                const SizedBox(height: 12),
+                LinearProgressIndicator(
+                  // Unknown size (0) shows an indeterminate bar.
+                  value: _progress > 0 && _progress < 1 ? _progress : null,
+                  color: BrandColors.accent1,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _progress < 1
+                      ? 'Downloading… ${(_progress * 100).round()}%'
+                      : 'Installing… Skimmer will restart in a moment.',
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              ],
               const SizedBox(height: 14),
               Row(
                 children: [
                   TextButton(
-                    onPressed: onSkip,
+                    onPressed: _busy ? null : widget.onSkip,
                     child: const Text('Skip this version'),
                   ),
                   const Spacer(),
-                  TextButton(onPressed: onLater, child: const Text('Later')),
+                  TextButton(
+                    onPressed: _busy ? null : widget.onLater,
+                    child: const Text('Later'),
+                  ),
                   const SizedBox(width: 8),
                   FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: BrandColors.accent1,
                     ),
-                    onPressed: onDownload,
-                    child: const Text('Download'),
+                    onPressed: _busy
+                        ? null
+                        : () async {
+                            setState(() {
+                              _busy = true;
+                              _progress = 0;
+                            });
+                            await widget.onInstall((v) {
+                              if (mounted) setState(() => _progress = v);
+                            });
+                            if (mounted) setState(() => _busy = false);
+                          },
+                    child: Text(_busy ? 'Updating…' : 'Update & restart'),
                   ),
                 ],
               ),

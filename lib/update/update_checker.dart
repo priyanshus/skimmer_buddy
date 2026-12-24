@@ -6,12 +6,20 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:http/http.dart' as http;
 
+import 'update_installer.dart';
+
 /// A newer release found on GitHub.
 class UpdateInfo {
-  const UpdateInfo({required this.version, required this.url, this.notes = ''});
+  const UpdateInfo({
+    required this.version,
+    required this.url,
+    this.assetUrl,
+    this.notes = '',
+  });
 
   final String version;
   final String url;
+  final String? assetUrl; // installer for this OS; null = open [url] instead
   final String notes; // release notes (markdown shown as plain text)
 }
 
@@ -46,12 +54,21 @@ class UpdateChecker {
         available.value = UpdateInfo(
           version: tag,
           url: json['html_url'] as String,
+          assetUrl: _assetFor(json['assets']),
           notes: (json['body'] as String? ?? '').trim(),
         );
       }
     } catch (e) {
       debugPrint('[update] check failed: $e');
     }
+  }
+
+  static String? _assetFor(Object? assets) {
+    for (final a in (assets as List? ?? const [])) {
+      final url = a['browser_download_url'] as String;
+      if (url.endsWith(UpdateInstaller.assetSuffix)) return url;
+    }
+    return null;
   }
 
   var _promptedThisRun = false;
